@@ -48,6 +48,45 @@ npm run smoke
 
 The smoke test creates a throwaway user, sets up TOTP MFA for it, calls the API with its access token, checks that the API refuses its ID token, and deletes the user. That user counts as one monthly active user.
 
+## Cost, and what breaks the $0
+
+The $0 holds inside specific bounds, priced in us-east-1 from the AWS Price List
+API checked on 2026-10-15: Cognito Essentials is free up to 10,000 monthly
+active users per account or AWS organization, the Lambda stays inside its
+always-free requests/compute, and the DynamoDB table is provisioned at 5/5
+inside the always-free 25/25. It stops being $0 if you pass 10,000 MAU
+($0.015 per extra MAU on Essentials), switch to the Plus plan for threat
+protection ($0.020 per MAU, no free tier), send SMS for MFA or recovery, use
+machine-to-machine token requests, or turn on DynamoDB point-in-time recovery.
+[docs/cost.md](docs/cost.md) has the full table — re-check prices before
+relying on them, since free-tier terms can change.
+
+## When not to use this
+
+- You expect more than 10,000 monthly active users, or need threat protection,
+  SMS MFA, or machine-to-machine tokens — each starts a bill (above).
+- You need point-in-time recovery on the notes table from day one; it is off
+  here only to keep the stack at $0.
+- Common failure modes — a user getting 401s, refresh tokens stopping,
+  verification email not arriving — are covered in
+  [docs/runbook.md](docs/runbook.md).
+
+## Part of the $0-on-AWS series
+
+Six InfraTales repos that each stay inside an AWS always-free allowance, with the
+settings that would start a bill called out:
+
+- [lambda-always-free-api](https://github.com/InfraTales/lambda-always-free-api)
+- [dynamodb-always-free-design](https://github.com/InfraTales/dynamodb-always-free-design)
+- **cognito-free-auth** (this repo)
+- [aws-zero-spend-guardrails](https://github.com/InfraTales/aws-zero-spend-guardrails)
+- [free-scheduled-workflows](https://github.com/InfraTales/free-scheduled-workflows)
+- [free-tier-observability](https://github.com/InfraTales/free-tier-observability)
+
+The allowances are per account/Region and shared, so running several of these in
+one account means adding their usage together — each repo's `docs/cost.md` states
+what it consumes.
+
 ## Clean up
 
 The user pool and the table have deletion protection, so `npm run destroy` leaves them in place on purpose. [docs/runbook.md](docs/runbook.md) has the steps to remove them.
@@ -58,4 +97,4 @@ The user pool and the table have deletion protection, so `npm run destroy` leave
 - [docs/cost.md](docs/cost.md): what stays free, and the settings that start a bill
 - [docs/runbook.md](docs/runbook.md): deploy, rotate, debug and remove
 
-Licensed MIT-0. Created by Rahul Ladumor / InfraTales, with no affiliation to AWS.
+Licensed MIT-0. Created by [Rahul Ladumor](https://rahulladumor.com) / [InfraTales](https://github.com/InfraTales), with no affiliation to AWS. More writing at [rahulladumor.com](https://rahulladumor.com).
